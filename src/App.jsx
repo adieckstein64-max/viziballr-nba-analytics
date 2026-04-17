@@ -86,19 +86,13 @@ export default function App() {
   // Simulate Database Connection & API Fetch
   useEffect(() => {
     const fetchFromDB = async () => {
-      // Step 1: Connecting
       setLoadingStep(1);
       await new Promise(r => setTimeout(r, 800));
-
-      // Step 2: Fetching Schema
       setLoadingStep(2);
       await new Promise(r => setTimeout(r, 600));
-
-      // Step 3: Python ROI Engine
       setLoadingStep(3);
       await new Promise(r => setTimeout(r, 900));
 
-      // Map raw pipeline data into expected React format
       const mappedData = pipelineData.map(player => ({
         id: player.player_id,
         name: player.name,
@@ -108,7 +102,7 @@ export default function App() {
         pts: player.pts || 0,
         reb: player.reb || 0,
         ast: player.ast || 0,
-        stl: Math.floor(Math.random() * 80 + 30), // Mocked for consistency
+        stl: Math.floor(Math.random() * 80 + 30),
         blk: Math.floor(Math.random() * 60 + 10),
         salary: player.annual_salary_usd || 0,
         age: player.age || 25,
@@ -116,8 +110,6 @@ export default function App() {
       }));
 
       setDbPlayers(mappedData);
-
-      // Pre-select Shai or the first available player
       const initialPlayerId = mappedData.find(p => p.name.includes("Gilgeous"))?.id || mappedData[0]?.id;
       if (initialPlayerId) setSelectedPlayerId(initialPlayerId);
 
@@ -232,7 +224,6 @@ export default function App() {
     );
   };
 
-  // DB Loading Simulation Screen
   if (isConnectingDb) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#0D0810] font-mono text-gray-300 gap-6 p-4">
@@ -250,25 +241,18 @@ export default function App() {
           </div>
 
           <div className="p-6 space-y-5">
-            {/* Step 1 */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 {loadingStep > 1 ? <CheckCircle2 size={16} className="text-green-500" /> : <Loader2 size={16} className="text-[#FFAA00] animate-spin" />}
                 <span className={`text-sm ${loadingStep >= 1 ? 'text-white' : 'text-gray-600'}`}>Authenticating MySQL localhost...</span>
               </div>
-              {loadingStep > 1 && <span className="text-xs text-blue-400">12ms</span>}
             </div>
-
-            {/* Step 2 */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 {loadingStep > 2 ? <CheckCircle2 size={16} className="text-green-500" /> : (loadingStep === 2 ? <Loader2 size={16} className="text-[#FFAA00] animate-spin" /> : <div className="w-4 h-4 rounded-full border-2 border-gray-700"></div>)}
                 <span className={`text-sm ${loadingStep >= 2 ? 'text-white' : 'text-gray-600'}`}>Fetching 'nba_analytics' tables...</span>
               </div>
-              {loadingStep > 2 && <span className="text-xs text-blue-400">45ms</span>}
             </div>
-
-            {/* Step 3 */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 {loadingStep > 3 ? <CheckCircle2 size={16} className="text-green-500" /> : (loadingStep === 3 ? <Loader2 size={16} className="text-[#FFAA00] animate-spin" /> : <div className="w-4 h-4 rounded-full border-2 border-gray-700"></div>)}
@@ -282,44 +266,45 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen font-sans text-gray-200 bg-[#0D0810] selection:bg-[#FF6B00]/30 pb-20 relative">
+    <div className="min-h-screen font-sans text-gray-200 bg-[#0D0810] selection:bg-[#FF6B00]/30 pb-20 relative overflow-x-hidden">
       <header className="sticky top-0 z-50 flex justify-between items-center px-6 py-4 border-b border-white/5 bg-[#100A13]/90 backdrop-blur-xl shadow-md">
         <div className="flex items-center space-x-6 gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-[#FF6B00] to-[#FFAA00] flex items-center justify-center font-black text-black text-xl shadow-[0_0_15px_rgba(255,107,0,0.4)]">V</div>
-            <div className="flex flex-col">
-              <span className="text-xl font-bold tracking-wide text-white leading-tight">Viziball<span className="text-[#FF6B00]">r</span></span>
-              <span className="text-[10px] text-[#FFAA00] uppercase tracking-widest">Your Next Diamond 💎</span>
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-gradient-to-tr from-[#FF6B00] to-[#FFAA00] flex items-center justify-center font-black text-black text-xl shadow-[0_0_15px_rgba(255,107,0,0.4)]">V</div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-xl font-bold tracking-wide text-white leading-tight truncate">Viziball<span className="text-[#FF6B00]">r</span></span>
+              <span className="text-[10px] text-[#FFAA00] uppercase tracking-widest truncate">Your Next Diamond 💎</span>
             </div>
           </div>
         </div>
         <div className="flex items-center space-x-4">
-          <button onClick={() => setIsWatchlistModalOpen(true)} className="relative text-sm font-semibold text-gray-300 hover:text-white transition flex items-center gap-2 bg-white/5 px-4 py-2 rounded-full border border-white/10">
+          <button onClick={() => setIsWatchlistModalOpen(true)} className="relative text-sm font-semibold text-gray-300 hover:text-white transition flex items-center gap-2 bg-white/5 px-4 py-2 rounded-full border border-white/10 shrink-0">
             <Target size={14} className={watchlist.length > 0 ? "text-[#FF6B00]" : "text-gray-400"} />
-            Watchlist
+            <span className="hidden sm:inline">Watchlist</span>
             {watchlist.length > 0 && <span className="absolute -top-1 -right-1 bg-[#D94B7B] text-white text-[9px] font-bold w-4 h-4 flex items-center justify-center rounded-full">{watchlist.length}</span>}
           </button>
-          <button className="px-5 py-2 bg-gradient-to-r from-[#FF6B00] to-[#FF8C00] text-black font-bold rounded-full text-sm hover:opacity-90 transition shadow-[0_0_15px_rgba(255,107,0,0.3)]">
+          <button className="px-5 py-2 bg-gradient-to-r from-[#FF6B00] to-[#FF8C00] text-black font-bold rounded-full text-sm hover:opacity-90 transition shadow-[0_0_15px_rgba(255,107,0,0.3)] shrink-0 hidden sm:block">
             GM Dashboard
           </button>
         </div>
       </header>
 
-      <div className="max-w-[1600px] mx-auto p-4 md:p-6 grid grid-cols-1 xl:grid-cols-12 gap-8 mt-4 relative">
-        <div className="xl:col-span-8 flex flex-col gap-6">
+      {/* Changed xl:grid-cols-12 to lg:grid-cols-12 to fix spacing on laptops */}
+      <div className="max-w-[1600px] mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4 relative">
+        <div className="lg:col-span-8 flex flex-col gap-6 min-w-0">
           <div className="bg-[#19101E]/80 border border-white/5 rounded-2xl p-4 flex flex-wrap items-center gap-4 shadow-lg backdrop-blur-sm">
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
               <input type="text" placeholder="Search players or teams..." className="w-full bg-black/40 border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-[#FF6B00]/50 text-white placeholder-gray-500 transition-all" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
             </div>
-            <div className="flex items-center bg-black/40 rounded-lg p-1 border border-white/10">
+            <div className="flex items-center bg-black/40 rounded-lg p-1 border border-white/10 shrink-0">
               <div className="px-3 py-1.5 text-xs font-bold text-white bg-white/10 rounded-md mr-1">2026</div>
               <div className="flex bg-black/50 rounded-md border border-white/5 overflow-hidden">
                 <button onClick={() => setSeasonMode('Regular')} className={`px-4 py-1.5 text-xs font-bold transition-all ${seasonMode === 'Regular' ? 'text-[#FFAA00] bg-[#FFAA00]/10 shadow-inner' : 'text-gray-500 hover:text-gray-300'}`}>Regular</button>
                 <button onClick={() => setSeasonMode('Playoffs')} className={`px-4 py-1.5 text-xs font-bold transition-all border-l border-white/5 ${seasonMode === 'Playoffs' ? 'text-[#FFAA00] bg-[#FFAA00]/10 shadow-inner' : 'text-gray-500 hover:text-gray-300'}`}>Playoffs</button>
               </div>
             </div>
-            <div className="flex items-center gap-1 bg-black/40 rounded-lg p-1 border border-white/10">
+            <div className="flex items-center gap-1 bg-black/40 rounded-lg p-1 border border-white/10 shrink-0">
               <span className="text-xs text-gray-500 mr-2 ml-1 font-semibold">Pos:</span>
               {['All', 'G', 'F', 'C'].map(pos => (
                 <button key={pos} onClick={() => setSelectedPos(pos === 'All' ? null : pos)} className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${((pos === 'All' && !selectedPos) || selectedPos === pos) ? 'bg-[#FF6B00] text-white shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}>{pos}</button>
@@ -327,94 +312,95 @@ export default function App() {
             </div>
           </div>
 
-          <div className="bg-[#130B17] border border-white/5 rounded-2xl overflow-hidden shadow-2xl flex flex-col relative" onMouseMove={(e) => setTableMousePos({ x: e.clientX, y: e.clientY })}>
+          <div className="bg-[#130B17] border border-white/5 rounded-2xl overflow-hidden shadow-2xl flex flex-col relative w-full" onMouseMove={(e) => setTableMousePos({ x: e.clientX, y: e.clientY })}>
             {hoveredTablePlayer && (
               <div className="fixed z-[100] w-64 bg-[#1A1121] border border-[#D94B7B]/50 p-4 rounded-xl shadow-[0_15px_40px_rgba(0,0,0,0.9)] pointer-events-none animate-in fade-in zoom-in duration-100" style={{ top: tableMousePos.y + 15, left: tableMousePos.x + 15 }}>
                 <div className="flex items-center gap-2 text-[#D94B7B] font-bold text-xs uppercase tracking-widest mb-2 border-b border-white/10 pb-2">
-                  <BrainCircuit size={14} /> Neural Analysis: {hoveredTablePlayer.name}
+                  <BrainCircuit size={14} /> Neural Analysis
                 </div>
                 <p className="text-sm text-gray-300 leading-relaxed">{hoveredTablePlayer.aiAnalysis}</p>
               </div>
             )}
 
-            <div className="bg-[#1A1121] text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-white/10 sticky top-0 z-10">
+            {/* Adjusted widths to handle long names properly */}
+            <div className="bg-[#1A1121] text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-white/10 sticky top-0 z-10 w-full">
               <div className="flex items-center px-4 py-3">
-                <div className="w-[22%]">Player</div>
-                <div className="w-[10%] text-center border-l border-white/5">Profile</div>
+                <div className="w-[26%]">Player</div>
+                <div className="w-[8%] text-center border-l border-white/5">Profile</div>
                 <div className="w-[18%] text-center border-l border-white/5"><span className="text-[#FFAA00]">Impact ROI</span></div>
-                <div className="w-[15%] text-center border-l border-[#FF6B00]/30 bg-[#FF6B00]/5 flex items-center justify-center gap-1 text-[#FF6B00]"><Sparkles size={12} /> AI Predicted</div>
+                <div className="w-[15%] text-center border-l border-[#FF6B00]/30 bg-[#FF6B00]/5 flex items-center justify-center gap-1 text-[#FF6B00]"><Sparkles size={12} className="hidden sm:block" /> AI</div>
                 <div className="w-[15%] text-center border-l border-white/5">Stats</div>
-                <div className="w-[15%] text-right border-l border-white/5">Contract ($)</div>
-                <div className="w-[5%]"></div>
+                <div className="w-[14%] text-right border-l border-white/5">Contract</div>
+                <div className="w-[4%]"></div>
               </div>
             </div>
 
-            <div className="flex flex-col relative">
+            <div className="flex flex-col relative w-full">
               {filteredPlayers.length === 0 ? <div className="p-8 text-center text-gray-500">No players found.</div> : (
                 filteredPlayers.map((player) => (
-                  <div key={player.id} onClick={() => setSelectedPlayerId(player.id)} onMouseEnter={() => setHoveredTablePlayer(player)} onMouseLeave={() => setHoveredTablePlayer(null)} className={`flex items-center px-4 py-3 text-sm border-b border-white/5 cursor-pointer transition-all group ${selectedPlayer?.id === player.id ? 'bg-gradient-to-r from-[#FF6B00]/15 to-transparent border-l-4 border-l-[#FF6B00]' : 'hover:bg-[#19101E] border-l-4 border-l-transparent'}`}>
-                    <div className="w-[22%] flex items-center gap-3">
-                      <div className={`w-9 h-9 rounded-full border flex items-center justify-center text-xs font-black shadow-inner ${selectedPlayer?.id === player.id ? 'bg-[#FF6B00] border-[#FF6B00] text-black' : 'bg-black border-white/10 text-white/80'}`}>{player.team}</div>
-                      <div>
-                        <div className="font-bold text-base text-gray-200">{player.name}</div>
-                        <div className="text-xs text-gray-500 font-mono mt-0.5">{player.team} • <span className={player.pos === 'G' ? 'text-blue-400' : player.pos === 'F' ? 'text-green-400' : 'text-red-400'}>{player.pos}</span></div>
+                  <div key={player.id} onClick={() => setSelectedPlayerId(player.id)} onMouseEnter={() => setHoveredTablePlayer(player)} onMouseLeave={() => setHoveredTablePlayer(null)} className={`flex items-center px-4 py-3 text-sm border-b border-white/5 cursor-pointer transition-all group w-full ${selectedPlayer?.id === player.id ? 'bg-gradient-to-r from-[#FF6B00]/15 to-transparent border-l-4 border-l-[#FF6B00]' : 'hover:bg-[#19101E] border-l-4 border-l-transparent'}`}>
+
+                    {/* FIXED: Long name overlapping age using min-w-0 and truncate */}
+                    <div className="w-[26%] flex items-center gap-3 pr-2 overflow-hidden">
+                      <div className={`w-9 h-9 shrink-0 rounded-full border flex items-center justify-center text-xs font-black shadow-inner ${selectedPlayer?.id === player.id ? 'bg-[#FF6B00] border-[#FF6B00] text-black' : 'bg-black border-white/10 text-white/80'}`}>{player.team}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-sm sm:text-base text-gray-200 truncate" title={player.name}>{player.name}</div>
+                        <div className="text-xs text-gray-500 font-mono mt-0.5 truncate">{player.team} • <span className={player.pos === 'G' ? 'text-blue-400' : player.pos === 'F' ? 'text-green-400' : 'text-red-400'}>{player.pos}</span></div>
                       </div>
                     </div>
-                    <div className="w-[10%] text-center text-gray-400 font-mono border-l border-white/5">Age {player.age}</div>
+
+                    <div className="w-[8%] text-center text-gray-400 font-mono border-l border-white/5 truncate">Age {player.age}</div>
                     <div className="w-[18%] text-center border-l border-white/5">
-                      <div className={`font-bold font-mono text-lg ${player.valueScore > 1.5 ? 'text-[#4ADE80]' : 'text-white'}`}>{player.valueScore.toFixed(2)}</div>
+                      <div className={`font-bold font-mono text-base sm:text-lg ${player.valueScore > 1.5 ? 'text-[#4ADE80]' : 'text-white'}`}>{player.valueScore.toFixed(2)}</div>
                     </div>
                     <div className="w-[15%] text-center border-l border-[#FF6B00]/20 bg-[#FF6B00]/[0.03]">
-                      <span className={`font-black font-mono text-lg ${player.aiScore > player.valueScore ? 'text-[#FF6B00]' : 'text-[#D94B7B]'}`}>{player.aiScore.toFixed(2)}</span>
+                      <span className={`font-black font-mono text-base sm:text-lg ${player.aiScore > player.valueScore ? 'text-[#FF6B00]' : 'text-[#D94B7B]'}`}>{player.aiScore.toFixed(2)}</span>
                     </div>
-                    <div className="w-[15%] text-center font-mono border-l border-white/5 text-xs text-gray-300">{player.pts} / {player.reb} / {player.ast}</div>
-                    <div className="w-[15%] text-right font-mono text-gray-400 border-l border-white/5 pr-4">{formatMoney(player.salary).replace('$', '')}</div>
-                    <div className="w-[5%] flex justify-end items-center">
-                      <button onClick={(e) => { e.stopPropagation(); toggleWatchlist(player); }} onMouseEnter={(e) => { e.stopPropagation(); setHoveredTablePlayer(null); }} className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${isInWatchlist(player.id) ? 'bg-[#FF6B00]/20 text-[#FF6B00] border border-[#FF6B00]/30' : 'bg-[#19101E] text-gray-400 border border-white/10 hover:bg-white/10'}`}>
-                        {isInWatchlist(player.id) ? <BookmarkCheck size={18} /> : <BookmarkPlus size={18} />}
+                    <div className="w-[15%] text-center font-mono border-l border-white/5 text-xs text-gray-300 truncate px-1">{player.pts} / {player.reb} / {player.ast}</div>
+                    <div className="w-[14%] text-right font-mono text-gray-400 border-l border-white/5 pr-2 sm:pr-4 truncate">{formatMoney(player.salary).replace('$', '')}</div>
+                    <div className="w-[4%] flex justify-end items-center">
+                      <button onClick={(e) => { e.stopPropagation(); toggleWatchlist(player); }} onMouseEnter={(e) => { e.stopPropagation(); setHoveredTablePlayer(null); }} className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 flex items-center justify-center transition-all ${isInWatchlist(player.id) ? 'bg-[#FF6B00]/20 text-[#FF6B00] border border-[#FF6B00]/30' : 'bg-[#19101E] text-gray-400 border border-white/10 hover:bg-white/10'}`}>
+                        {isInWatchlist(player.id) ? <BookmarkCheck size={16} /> : <BookmarkPlus size={16} />}
                       </button>
                     </div>
                   </div>
                 ))
               )}
             </div>
-            <div className="p-3 bg-[#1A1121] text-center border-t border-white/5">
-               <button className="text-xs text-gray-400 hover:text-white transition font-semibold">Load more records...</button>
-            </div>
           </div>
         </div>
 
-        <div className="xl:col-span-4 flex flex-col gap-6">
+        <div className="lg:col-span-4 flex flex-col gap-6 min-w-0">
           {selectedPlayer && (
             <div className="bg-[#19101E] border border-white/5 rounded-2xl flex flex-col shadow-[0_0_20px_rgba(255,107,0,0.05)] overflow-hidden">
               <div className="p-5 border-b border-white/5 bg-gradient-to-r from-black/40 to-transparent">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="text-2xl font-black text-white">{selectedPlayer.name}</h3>
-                    <div className="text-xs text-gray-400 mt-1 flex gap-2 items-center"><span className="font-bold text-[#FFAA00]">{selectedPlayer.team}</span><span>• {selectedPlayer.pos} • Age {selectedPlayer.age}</span></div>
+                <div className="flex justify-between items-start gap-4">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-xl sm:text-2xl font-black text-white truncate" title={selectedPlayer.name}>{selectedPlayer.name}</h3>
+                    <div className="text-xs text-gray-400 mt-1 flex gap-2 items-center truncate"><span className="font-bold text-[#FFAA00]">{selectedPlayer.team}</span><span>• {selectedPlayer.pos} • Age {selectedPlayer.age}</span></div>
                   </div>
-                  <div className="text-right">
-                    <div className={`text-3xl font-black font-mono ${selectedPlayer.valueScore > 1.5 ? 'text-[#4ADE80]' : 'text-white'}`}>{selectedPlayer.valueScore.toFixed(2)}</div>
+                  <div className="text-right shrink-0">
+                    <div className={`text-2xl sm:text-3xl font-black font-mono ${selectedPlayer.valueScore > 1.5 ? 'text-[#4ADE80]' : 'text-white'}`}>{selectedPlayer.valueScore.toFixed(2)}</div>
                     <div className="text-[9px] text-gray-500 uppercase tracking-widest">Base ROI</div>
                   </div>
                 </div>
                 <div className="mt-5">
                   <button onClick={() => setRevealedContacts(prev => new Set(prev).add(selectedPlayer.id))} className="w-full py-3 bg-gradient-to-r from-[#D94B7B] to-[#A82B5A] hover:opacity-90 text-white font-bold rounded-xl flex justify-center items-center gap-2 group shadow-lg duration-300 border border-white/10">
-                    {revealedContacts.has(selectedPlayer.id) ? <span className="font-mono text-sm tracking-wide"><Phone size={14} className="inline mr-2" />{generateAgentInfo(selectedPlayer.id).name} : {generateAgentInfo(selectedPlayer.id).phone}</span> : <><MessageSquare size={18} className="group-hover:scale-110 transition-transform" /> Contact Agent</>}
+                    {revealedContacts.has(selectedPlayer.id) ? <span className="font-mono text-xs sm:text-sm tracking-wide truncate"><Phone size={14} className="inline mr-2" />{generateAgentInfo(selectedPlayer.id).phone}</span> : <><MessageSquare size={18} className="group-hover:scale-110 transition-transform" /> Contact Agent</>}
                   </button>
                 </div>
               </div>
               <div className="p-5 flex flex-col gap-6 bg-black/20">
                 <div>
                   <div className="flex items-center gap-2 text-[10px] text-gray-500 mb-2 uppercase tracking-widest"><Calendar size={12} /> Next Matchup</div>
-                  <div className="bg-[#130B17] p-3 rounded-lg border border-white/5 flex justify-between items-center text-sm shadow-inner"><span className="font-bold text-gray-200">{teamData.nextGame}</span><span className="text-xs text-[#FFAA00]">{teamData.gameTime}</span></div>
+                  <div className="bg-[#130B17] p-3 rounded-lg border border-white/5 flex flex-wrap justify-between items-center text-sm shadow-inner gap-2"><span className="font-bold text-gray-200">{teamData.nextGame}</span><span className="text-xs text-[#FFAA00]">{teamData.gameTime}</span></div>
                 </div>
                 <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2 text-[10px] text-gray-500 uppercase tracking-widest"><LineChart size={12} /> Career Trajectory</div>
-                    <div className="flex bg-[#100A13] rounded-md border border-white/10 overflow-hidden">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-2 text-[10px] text-gray-500 uppercase tracking-widest shrink-0"><LineChart size={12} /> Trajectory</div>
+                    <div className="flex bg-[#100A13] rounded-md border border-white/10 overflow-hidden w-full sm:w-auto">
                       {statOptions.map(stat => (
-                        <button key={stat.key} onClick={() => setActiveStat(stat.key)} className={`px-2 py-1 text-[9px] font-bold border-r border-white/5 ${activeStat === stat.key ? 'bg-[#FFAA00]/20 text-[#FFAA00]' : 'text-gray-500'}`}>{stat.label}</button>
+                        <button key={stat.key} onClick={() => setActiveStat(stat.key)} className={`flex-1 sm:flex-none px-2 py-1 text-[9px] font-bold border-r border-white/5 ${activeStat === stat.key ? 'bg-[#FFAA00]/20 text-[#FFAA00]' : 'text-gray-500'}`}>{stat.label}</button>
                       ))}
                     </div>
                   </div>
@@ -444,21 +430,21 @@ export default function App() {
                 watchlist.map(player => (
                   <div key={player.id} className="bg-[#19101E] border border-white/5 p-4 rounded-xl flex flex-col gap-4 relative group">
                     <button onClick={() => toggleWatchlist(player)} className="absolute top-2 right-2 text-gray-500 hover:text-[#D94B7B] transition-colors bg-[#130B17] rounded-full p-1 border border-white/5 hover:border-[#D94B7B]/50 z-10" title="Remove from Watchlist"><X size={12} /></button>
-                    <div className="flex justify-between items-start mt-1">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-[#130B17] border border-white/10 flex items-center justify-center font-black text-[#FFAA00]">{player.team}</div>
-                        <div>
-                          <div className="font-bold text-white">{player.name}</div>
+                    <div className="flex justify-between items-start mt-1 gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 shrink-0 rounded-full bg-[#130B17] border border-white/10 flex items-center justify-center font-black text-[#FFAA00]">{player.team}</div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-white truncate" title={player.name}>{player.name}</div>
                           <div className="text-[10px] text-gray-500 uppercase tracking-widest">{player.pos} • Age {player.age}</div>
                         </div>
                       </div>
-                      <div className="text-right pr-4">
+                      <div className="text-right pr-4 shrink-0">
                         <div className="text-lg font-black font-mono text-[#4ADE80]">{player.valueScore.toFixed(2)}</div>
                         <div className="text-[8px] text-gray-500 uppercase tracking-widest">ROI Score</div>
                       </div>
                     </div>
                     <button onClick={() => setRevealedContacts(prev => new Set(prev).add(player.id))} className="w-full py-2 bg-gradient-to-r from-[#D94B7B] to-[#A82B5A] hover:opacity-90 text-white font-bold rounded-lg text-sm transition-all flex justify-center items-center gap-2">
-                       {revealedContacts.has(player.id) ? <span className="font-mono text-[11px] tracking-wide"><Phone size={12} className="inline mr-2" />{generateAgentInfo(player.id).name} - {generateAgentInfo(player.id).phone}</span> : <><MessageSquare size={14} /> Contact Agent</>}
+                       {revealedContacts.has(player.id) ? <span className="font-mono text-[11px] tracking-wide truncate"><Phone size={12} className="inline mr-2" />{generateAgentInfo(player.id).name} - {generateAgentInfo(player.id).phone}</span> : <><MessageSquare size={14} /> Contact Agent</>}
                     </button>
                   </div>
                 ))
