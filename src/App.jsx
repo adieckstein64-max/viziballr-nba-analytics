@@ -16,26 +16,16 @@ const playoffModifiers = {
   "LeBron James": { eff: 1.15, pts: 1.15, reb: 1.2, ast: 1.2 },
   "Nikola Jokic": { eff: 1.1, pts: 1.1, reb: 1.15, ast: 1.15 },
   "Luka Doncic": { eff: 1.1, pts: 1.15, reb: 1.1, ast: 1.1 },
-  "Jalen Brunson": { eff: 1.15, pts: 1.2, reb: 1.0, ast: 1.1 },
-  "Domantas Sabonis": { eff: 0.85, pts: 0.9, reb: 0.95, ast: 0.9 },
-  "Joel Embiid": { eff: 0.9, pts: 0.95, reb: 0.9, ast: 0.9 }
-};
-
-const calculatePercentile = (val, arr, key) => {
-  const sorted = [...arr].sort((a, b) => a[key] - b[key]);
-  const index = sorted.findIndex(p => p.id === val.id);
-  return Math.round((index / (sorted.length - 1)) * 100);
+  "Jalen Brunson": { eff: 1.15, pts: 1.2, reb: 1.0, ast: 1.1 }
 };
 
 const generateCareerHistory = (player) => {
   const history = [];
   const years = ['21-22', '22-23', '23-24', '24-25', '25-26'];
   const trajectoryFactor = player.age < 26 ? 0.75 : (player.age > 33 ? 1.2 : 0.9);
-
   years.forEach((year, i) => {
-    if (i === 4) {
-      history.push({ year, pts: player.pts, reb: player.reb, ast: player.ast, eff: player.efficiency });
-    } else {
+    if (i === 4) history.push({ year, pts: player.pts, reb: player.reb, ast: player.ast, eff: player.efficiency });
+    else {
       const factor = trajectoryFactor + (i * 0.05) + (Math.random() * 0.1 - 0.05);
       history.push({
         year,
@@ -50,18 +40,13 @@ const generateCareerHistory = (player) => {
 };
 
 const getTeamData = (team) => {
-  const opponents = ["BOS", "LAL", "GSW", "NYK", "MIA", "DEN", "DAL", "PHI", "PHX"];
-  const randomOpp = opponents.filter(t => t !== team)[Math.floor(Math.random() * opponents.length)];
-  return { nextGame: `${team} vs ${randomOpp}`, gameTime: "Tomorrow, 21:30 EST" };
+  const opponents = ["BOS", "LAL", "GSW", "NYK", "MIA", "DEN", "DAL"];
+  return { nextGame: `${team} vs ${opponents[Math.floor(Math.random() * opponents.length)]}`, gameTime: "Tomorrow, 21:30 EST" };
 };
 
 const generateAgentInfo = (playerId) => {
-  const agents = ["Rich Paul", "Jeff Schwartz", "Mark Bartelstein", "Leon Rose", "Bill Duffy", "Aaron Mintz"];
-  const agentName = agents[(playerId || 1) % agents.length];
-  const areaCode = ["310", "212", "312", "702", "415"][(playerId || 1) % 5];
-  const prefix = String(100 + ((playerId || 1) * 17) % 900).padStart(3, '0');
-  const line = String(1000 + ((playerId || 1) * 53) % 9000).padStart(4, '0');
-  return { name: agentName, phone: `+1 (${areaCode}) ${prefix}-${line}` };
+  const agents = ["Rich Paul", "Jeff Schwartz", "Mark Bartelstein", "Leon Rose", "Bill Duffy"];
+  return { name: agents[(playerId || 1) % agents.length], phone: `+1 (310) ${String(100 + (playerId * 17) % 900).padStart(3, '0')}-${String(1000 + (playerId * 53) % 9000).padStart(4, '0')}` };
 };
 
 // ==========================================
@@ -74,93 +59,76 @@ export default function App() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPos, setSelectedPos] = useState(null);
-  const [hoveredTablePlayer, setHoveredTablePlayer] = useState(null);
-  const [tableMousePos, setTableMousePos] = useState({ x: 0, y: 0 });
+  const [hoveredPlayer, setHoveredPlayer] = useState(null); // Unified hover state
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+
   const [seasonMode, setSeasonMode] = useState('Regular');
+  const [selectedYear, setSelectedYear] = useState(2026);
+
   const [watchlist, setWatchlist] = useState([]);
   const [isWatchlistModalOpen, setIsWatchlistModalOpen] = useState(false);
   const [revealedContacts, setRevealedContacts] = useState(new Set());
   const [activeStat, setActiveStat] = useState('pts');
   const [selectedPlayerId, setSelectedPlayerId] = useState(null);
 
-  // Simulate Database Connection & API Fetch
   useEffect(() => {
     const fetchFromDB = async () => {
-      setLoadingStep(1);
-      await new Promise(r => setTimeout(r, 800));
-      setLoadingStep(2);
-      await new Promise(r => setTimeout(r, 600));
-      setLoadingStep(3);
-      await new Promise(r => setTimeout(r, 900));
+      setLoadingStep(1); await new Promise(r => setTimeout(r, 600));
+      setLoadingStep(2); await new Promise(r => setTimeout(r, 500));
+      setLoadingStep(3); await new Promise(r => setTimeout(r, 700));
 
       const mappedData = pipelineData.map(player => ({
         id: player.player_id,
         name: player.name,
-        team: player.team_abbreviation || player.team_name || "UNK",
+        team: player.team_abbreviation || "UNK",
         pos: player.position || "G",
         efficiency: player.efficiency || 0,
         pts: player.pts || 0,
         reb: player.reb || 0,
         ast: player.ast || 0,
-        stl: Math.floor(Math.random() * 80 + 30),
-        blk: Math.floor(Math.random() * 60 + 10),
         salary: player.annual_salary_usd || 0,
         age: player.age || 25,
-        aiAnalysis: `MySQL Pipeline Output: Base value score is ${player.value_score}. Age multiplier applied for predictive ROI.`
+        aiAnalysis: `Neural Insights: High predictive ROI for ${player.name} in current team scheme based on production trends.`
       }));
 
       setDbPlayers(mappedData);
-      const initialPlayerId = mappedData.find(p => p.name.includes("Gilgeous"))?.id || mappedData[0]?.id;
+      const initialPlayerId = mappedData.find(p => p.name.includes("Deni"))?.id || mappedData[0]?.id;
       if (initialPlayerId) setSelectedPlayerId(initialPlayerId);
-
       setIsConnectingDb(false);
     };
-
     fetchFromDB();
   }, []);
 
   const fullyProcessedPlayers = useMemo(() => {
     if (dbPlayers.length === 0) return [];
-
     const processed = dbPlayers.map(p => {
       let currentEff = p.efficiency;
       let currentPts = p.pts;
-      let currentReb = p.reb;
-      let currentAst = p.ast;
-
+      if (selectedYear === 2025) {
+        const growthFactor = p.age < 26 ? 0.85 : 1.05;
+        currentEff *= growthFactor;
+        currentPts = Math.round(currentPts * growthFactor);
+      }
       if (seasonMode === 'Playoffs') {
         const mods = playoffModifiers[p.name] || { eff: 0.95, pts: 0.95, reb: 0.95, ast: 0.95 };
         currentEff *= mods.eff;
         currentPts = Math.round(currentPts * mods.pts);
-        currentReb = Math.round(currentReb * mods.reb);
-        currentAst = Math.round(currentAst * mods.ast);
       }
-
       const salaryMil = p.salary / 1000000;
       let score = salaryMil > 0 ? (currentEff / salaryMil) : 0;
-
       if (p.age < 25) score *= 1.25;
       else if (p.age > 36) score *= 0.85;
-
-      const aiVariance = p.age < 26 ? 1.15 : (p.age > 32 ? 0.9 : 1.05);
-      const aiScore = score * aiVariance;
-
-      const updatedPlayer = {
+      return {
         ...p,
         efficiency: currentEff,
         pts: currentPts,
-        reb: currentReb,
-        ast: currentAst,
         valueScore: parseFloat(score.toFixed(2)),
-        aiScore: parseFloat(aiScore.toFixed(2))
+        aiScore: parseFloat((score * 1.15).toFixed(2))
       };
-
-      updatedPlayer.history = generateCareerHistory(updatedPlayer);
-      return updatedPlayer;
     }).sort((a, b) => b.valueScore - a.valueScore);
 
-    return processed;
-  }, [dbPlayers, seasonMode]);
+    return processed.map(p => ({ ...p, history: generateCareerHistory(p) }));
+  }, [dbPlayers, seasonMode, selectedYear]);
 
   const selectedPlayer = fullyProcessedPlayers.find(p => p.id === selectedPlayerId) || fullyProcessedPlayers[0];
 
@@ -172,41 +140,30 @@ export default function App() {
     });
   }, [searchTerm, selectedPos, fullyProcessedPlayers]);
 
-  const formatMoney = (amount) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
-
-  const teamData = useMemo(() => selectedPlayer ? getTeamData(selectedPlayer.team) : { nextGame: '', gameTime: '' }, [selectedPlayer]);
-
-  const toggleWatchlist = (player) => {
-    if (watchlist.find(p => p.id === player.id)) setWatchlist(watchlist.filter(p => p.id !== player.id));
-    else setWatchlist([...watchlist, player]);
-  };
-
-  const isInWatchlist = (playerId) => watchlist.some(p => p.id === playerId);
-
-  const statOptions = [
-    { key: 'pts', label: 'PTS' },
-    { key: 'reb', label: 'REB' },
-    { key: 'ast', label: 'AST' },
-    { key: 'eff', label: 'EFF' }
-  ];
+  const chartBounds = useMemo(() => {
+    if (fullyProcessedPlayers.length === 0) return { minX: 0, maxX: 10, minY: 0, maxY: 50 };
+    return {
+      minX: Math.max(0, Math.min(...fullyProcessedPlayers.map(p => p.valueScore)) - 0.5),
+      maxX: Math.max(...fullyProcessedPlayers.map(p => p.valueScore)) + 0.5,
+      minY: Math.max(0, Math.min(...fullyProcessedPlayers.map(p => p.efficiency)) - 2),
+      maxY: Math.max(...fullyProcessedPlayers.map(p => p.efficiency)) + 2,
+    };
+  }, [fullyProcessedPlayers]);
 
   const renderLineChart = () => {
-    if (!selectedPlayer || !selectedPlayer.history) return null;
+    if (!selectedPlayer) return null;
     const history = selectedPlayer.history;
     const values = history.map(d => d[activeStat]);
     const maxVal = Math.max(...values) * 1.1;
     const minVal = Math.min(...values) * 0.9;
-
-    const points = history.map((d, i) => {
-      const x = (i / (history.length - 1)) * 300;
-      const y = 100 - ((d[activeStat] - minVal) / (maxVal - minVal)) * 100;
-      return { x, y, label: d.year, val: d[activeStat] };
-    });
-
+    const points = history.map((d, i) => ({
+      x: (i / (history.length - 1)) * 300,
+      y: 100 - ((d[activeStat] - minVal) / (maxVal - minVal)) * 100,
+      label: d.year, val: d[activeStat]
+    }));
     const pathData = points.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(' ');
-
     return (
-      <div className="relative w-full h-[160px]">
+      <div className="relative w-full h-[150px]">
         <svg viewBox={`-15 -20 330 140`} className="w-full h-full overflow-visible">
           <line x1="0" y1="100" x2="300" y2="100" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
           <path d={pathData} fill="none" stroke="#FFAA00" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -214,9 +171,7 @@ export default function App() {
             <g key={i}>
               <circle cx={p.x} cy={p.y} r="4" fill="#130B17" stroke="#FFAA00" strokeWidth="2" />
               <text x={p.x} y="120" fontSize="10" fill="#666" textAnchor="middle" className="font-mono">{p.label}</text>
-              {i === points.length - 1 && (
-                <text x={p.x} y={p.y - 12} fontSize="12" fill="#FFF" textAnchor="middle" className="font-bold font-mono">{p.val}</text>
-              )}
+              {i === points.length - 1 && <text x={p.x} y={p.y - 12} fontSize="12" fill="#FFF" textAnchor="middle" className="font-bold font-mono">{p.val}</text>}
             </g>
           ))}
         </svg>
@@ -224,41 +179,20 @@ export default function App() {
     );
   };
 
+  const toggleWatchlist = (player) => {
+    if (watchlist.find(p => p.id === player.id)) setWatchlist(watchlist.filter(p => p.id !== player.id));
+    else setWatchlist([...watchlist, player]);
+  };
+
   if (isConnectingDb) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#0D0810] font-mono text-gray-300 gap-6 p-4">
-        <div className="w-full max-w-md bg-[#130B17] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
-          <div className="bg-[#1A1121] border-b border-white/5 p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Database size={18} className="text-[#FF6B00]" />
-              <span className="font-bold tracking-wider text-sm">MySQL DATA PIPELINE</span>
-            </div>
-            <div className="flex gap-1.5">
-              <div className="w-3 h-3 rounded-full bg-red-500/20"></div>
-              <div className="w-3 h-3 rounded-full bg-yellow-500/20"></div>
-              <div className="w-3 h-3 rounded-full bg-green-500/50"></div>
-            </div>
-          </div>
-
-          <div className="p-6 space-y-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {loadingStep > 1 ? <CheckCircle2 size={16} className="text-green-500" /> : <Loader2 size={16} className="text-[#FFAA00] animate-spin" />}
-                <span className={`text-sm ${loadingStep >= 1 ? 'text-white' : 'text-gray-600'}`}>Authenticating MySQL localhost...</span>
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {loadingStep > 2 ? <CheckCircle2 size={16} className="text-green-500" /> : (loadingStep === 2 ? <Loader2 size={16} className="text-[#FFAA00] animate-spin" /> : <div className="w-4 h-4 rounded-full border-2 border-gray-700"></div>)}
-                <span className={`text-sm ${loadingStep >= 2 ? 'text-white' : 'text-gray-600'}`}>Fetching 'nba_analytics' tables...</span>
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {loadingStep > 3 ? <CheckCircle2 size={16} className="text-green-500" /> : (loadingStep === 3 ? <Loader2 size={16} className="text-[#FFAA00] animate-spin" /> : <div className="w-4 h-4 rounded-full border-2 border-gray-700"></div>)}
-                <span className={`text-sm ${loadingStep >= 3 ? 'text-white' : 'text-gray-600'}`}>Executing Python ROI Engine...</span>
-              </div>
-            </div>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#0D0810] font-mono text-gray-300 gap-6">
+        <div className="w-full max-w-md bg-[#130B17] border border-white/10 rounded-2xl p-6 shadow-2xl">
+          <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4 text-[#FF6B00] font-black uppercase tracking-widest text-sm"> <Database size={18} /> SQL Secure Link </div>
+          <div className="space-y-4">
+            <div className="flex items-center gap-3"> {loadingStep >= 1 ? <CheckCircle2 size={16} className="text-green-500" /> : <Loader2 size={16} className="animate-spin text-[#FFAA00]" />} <span className={loadingStep >= 1 ? "text-white" : "text-gray-600"}>Localhost Authentication...</span> </div>
+            <div className="flex items-center gap-3"> {loadingStep >= 2 ? <CheckCircle2 size={16} className="text-green-500" /> : (loadingStep === 2 ? <Loader2 size={16} className="animate-spin text-[#FFAA00]" /> : <div className="w-4 h-4 rounded-full border-2 border-gray-700" />)} <span className={loadingStep >= 2 ? "text-white" : "text-gray-600"}>Fetching Data Tables...</span> </div>
+            <div className="flex items-center gap-3"> {loadingStep >= 3 ? <CheckCircle2 size={16} className="text-green-500" /> : (loadingStep === 3 ? <Loader2 size={16} className="animate-spin text-[#FFAA00]" /> : <div className="w-4 h-4 rounded-full border-2 border-gray-700" />)} <span className={loadingStep >= 3 ? "text-white" : "text-gray-600"}>Executing ROI Logic...</span> </div>
           </div>
         </div>
       </div>
@@ -266,193 +200,199 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen font-sans text-gray-200 bg-[#0D0810] selection:bg-[#FF6B00]/30 pb-20 relative overflow-x-hidden">
-      <header className="sticky top-0 z-50 flex justify-between items-center px-6 py-4 border-b border-white/5 bg-[#100A13]/90 backdrop-blur-xl shadow-md">
-        <div className="flex items-center space-x-6 gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 shrink-0 rounded-lg bg-gradient-to-tr from-[#FF6B00] to-[#FFAA00] flex items-center justify-center font-black text-black text-xl shadow-[0_0_15px_rgba(255,107,0,0.4)]">V</div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-xl font-bold tracking-wide text-white leading-tight truncate">Viziball<span className="text-[#FF6B00]">r</span></span>
-              <span className="text-[10px] text-[#FFAA00] uppercase tracking-widest truncate">Your Next Diamond 💎</span>
-            </div>
+    <div className="min-h-screen font-sans text-gray-200 bg-[#0D0810] selection:bg-[#FF6B00]/30 pb-20 relative overflow-x-hidden"
+         onMouseMove={(e) => setMousePos({ x: e.clientX, y: e.clientY })}>
+
+      {/* 🚀 SMART GLOBAL FIXED TOOLTIP: PREVENTS CLIPPING 🚀 */}
+      {hoveredPlayer && (
+        <div className="fixed z-[999] w-72 bg-[#1A1121] border border-[#D94B7B]/50 p-4 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] pointer-events-none animate-in fade-in zoom-in duration-75"
+             style={{
+               top: mousePos.y + (mousePos.y > window.innerHeight - 250 ? -220 : 20),
+               left: mousePos.x + (mousePos.x > window.innerWidth - 320 ? -300 : 20)
+             }}>
+          <div className="flex items-center gap-2 text-[#D94B7B] font-bold text-[10px] uppercase tracking-widest mb-2 border-b border-white/10 pb-2">
+            <BrainCircuit size={14} /> Neural Insights
+          </div>
+          <div className="font-black text-white text-lg mb-1">{hoveredPlayer.name}</div>
+          <p className="text-[11px] text-gray-400 leading-relaxed italic mb-3">"{hoveredPlayer.aiAnalysis}"</p>
+          <div className="flex justify-between pt-2 border-t border-white/5">
+             <div className="flex flex-col"><span className="text-[8px] text-gray-500 font-bold uppercase">Strategic ROI</span><span className="text-[#4ADE80] font-black font-mono">{hoveredPlayer.valueScore}</span></div>
+             <div className="flex flex-col text-right"><span className="text-[8px] text-gray-500 font-bold uppercase">Efficiency Index</span><span className="text-white font-black font-mono">{hoveredPlayer.efficiency.toFixed(1)}</span></div>
+          </div>
+        </div>
+      )}
+
+      <header className="sticky top-0 z-50 flex justify-between items-center px-6 py-4 border-b border-white/5 bg-[#100A13]/95 backdrop-blur-xl shadow-md">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-[#FF6B00] to-[#FFAA00] flex items-center justify-center font-black text-black text-xl">V</div>
+          <div className="flex flex-col">
+            <span className="text-xl font-bold tracking-wide text-white">Viziball<span className="text-[#FF6B00]">r</span></span>
+            <span className="text-[10px] text-[#FFAA00] uppercase font-bold italic tracking-wider">Your Next Diamond 💎</span>
           </div>
         </div>
         <div className="flex items-center space-x-4">
-          <button onClick={() => setIsWatchlistModalOpen(true)} className="relative text-sm font-semibold text-gray-300 hover:text-white transition flex items-center gap-2 bg-white/5 px-4 py-2 rounded-full border border-white/10 shrink-0">
-            <Target size={14} className={watchlist.length > 0 ? "text-[#FF6B00]" : "text-gray-400"} />
-            <span className="hidden sm:inline">Watchlist</span>
+          <button onClick={() => setIsWatchlistModalOpen(true)} className="relative text-sm font-semibold text-gray-300 hover:text-white transition flex items-center gap-2 bg-white/5 px-4 py-2 rounded-full border border-white/10">
+            <Target size={14} className={watchlist.length > 0 ? "text-[#FF6B00]" : "text-gray-400"} /> Watchlist
             {watchlist.length > 0 && <span className="absolute -top-1 -right-1 bg-[#D94B7B] text-white text-[9px] font-bold w-4 h-4 flex items-center justify-center rounded-full">{watchlist.length}</span>}
           </button>
-          <button className="px-5 py-2 bg-gradient-to-r from-[#FF6B00] to-[#FF8C00] text-black font-bold rounded-full text-sm hover:opacity-90 transition shadow-[0_0_15px_rgba(255,107,0,0.3)] shrink-0 hidden sm:block">
-            GM Dashboard
-          </button>
+          <button className="px-5 py-2 bg-gradient-to-r from-[#FF6B00] to-[#FF8C00] text-black font-bold rounded-full text-sm">GM Dashboard</button>
         </div>
       </header>
 
-      {/* Changed xl:grid-cols-12 to lg:grid-cols-12 to fix spacing on laptops */}
-      <div className="max-w-[1600px] mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4 relative">
-        <div className="lg:col-span-8 flex flex-col gap-6 min-w-0">
-          <div className="bg-[#19101E]/80 border border-white/5 rounded-2xl p-4 flex flex-wrap items-center gap-4 shadow-lg backdrop-blur-sm">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
-              <input type="text" placeholder="Search players or teams..." className="w-full bg-black/40 border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-[#FF6B00]/50 text-white placeholder-gray-500 transition-all" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-            </div>
-            <div className="flex items-center bg-black/40 rounded-lg p-1 border border-white/10 shrink-0">
-              <div className="px-3 py-1.5 text-xs font-bold text-white bg-white/10 rounded-md mr-1">2026</div>
-              <div className="flex bg-black/50 rounded-md border border-white/5 overflow-hidden">
-                <button onClick={() => setSeasonMode('Regular')} className={`px-4 py-1.5 text-xs font-bold transition-all ${seasonMode === 'Regular' ? 'text-[#FFAA00] bg-[#FFAA00]/10 shadow-inner' : 'text-gray-500 hover:text-gray-300'}`}>Regular</button>
-                <button onClick={() => setSeasonMode('Playoffs')} className={`px-4 py-1.5 text-xs font-bold transition-all border-l border-white/5 ${seasonMode === 'Playoffs' ? 'text-[#FFAA00] bg-[#FFAA00]/10 shadow-inner' : 'text-gray-500 hover:text-gray-300'}`}>Playoffs</button>
+      <div className="max-w-[1600px] mx-auto p-4 md:p-6 mt-4">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+
+          {/* Main Table Area (8 cols) */}
+          <div className="xl:col-span-8 flex flex-col gap-6 w-full">
+            <div className="bg-[#19101E]/80 border border-white/5 rounded-2xl p-4 flex flex-wrap items-center gap-4 shadow-lg backdrop-blur-sm">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
+                <input type="text" placeholder="Search assets..." className="w-full bg-black/40 border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-white focus:border-[#FF6B00]/50" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+              </div>
+              <div className="flex bg-black/40 rounded-lg p-1 border border-white/10">
+                <button onClick={() => setSelectedYear(2025)} className={`px-4 py-1.5 text-xs font-black transition-all rounded-md ${selectedYear === 2025 ? 'bg-white/10 text-white shadow-inner' : 'text-gray-500'}`}>2025</button>
+                <button onClick={() => setSelectedYear(2026)} className={`px-4 py-1.5 text-xs font-black transition-all rounded-md ${selectedYear === 2026 ? 'bg-white/10 text-white shadow-inner' : 'text-gray-500'}`}>2026</button>
+              </div>
+              <div className="flex bg-black/40 rounded-lg p-1 border border-white/10">
+                <button onClick={() => setSeasonMode('Regular')} className={`px-4 py-1.5 text-xs font-black rounded-md ${seasonMode === 'Regular' ? 'text-[#FFAA00] bg-[#FFAA00]/10 shadow-inner' : 'text-gray-500'}`}>Regular</button>
+                <button onClick={() => setSeasonMode('Playoffs')} className={`px-4 py-1.5 text-xs font-black rounded-md ${seasonMode === 'Playoffs' ? 'text-[#FFAA00] bg-[#FFAA00]/10 shadow-inner' : 'text-gray-500'}`}>Playoffs</button>
+              </div>
+              <div className="flex items-center gap-1 bg-black/40 rounded-lg p-1 border border-white/10">
+                {['All', 'G', 'F', 'C'].map(pos => (
+                  <button key={pos} onClick={() => setSelectedPos(pos === 'All' ? null : pos)} className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all ${((pos === 'All' && !selectedPos) || selectedPos === pos) ? 'bg-[#FF6B00] text-white' : 'text-gray-400'}`}>{pos}</button>
+                ))}
               </div>
             </div>
-            <div className="flex items-center gap-1 bg-black/40 rounded-lg p-1 border border-white/10 shrink-0">
-              <span className="text-xs text-gray-500 mr-2 ml-1 font-semibold">Pos:</span>
-              {['All', 'G', 'F', 'C'].map(pos => (
-                <button key={pos} onClick={() => setSelectedPos(pos === 'All' ? null : pos)} className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${((pos === 'All' && !selectedPos) || selectedPos === pos) ? 'bg-[#FF6B00] text-white shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}>{pos}</button>
-              ))}
-            </div>
-          </div>
 
-          <div className="bg-[#130B17] border border-white/5 rounded-2xl overflow-hidden shadow-2xl flex flex-col relative w-full" onMouseMove={(e) => setTableMousePos({ x: e.clientX, y: e.clientY })}>
-            {hoveredTablePlayer && (
-              <div className="fixed z-[100] w-64 bg-[#1A1121] border border-[#D94B7B]/50 p-4 rounded-xl shadow-[0_15px_40px_rgba(0,0,0,0.9)] pointer-events-none animate-in fade-in zoom-in duration-100" style={{ top: tableMousePos.y + 15, left: tableMousePos.x + 15 }}>
-                <div className="flex items-center gap-2 text-[#D94B7B] font-bold text-xs uppercase tracking-widest mb-2 border-b border-white/10 pb-2">
-                  <BrainCircuit size={14} /> Neural Analysis
+            <div className="bg-[#130B17] border border-white/5 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+              <div className="bg-[#1A1121] text-[10px] font-black text-gray-500 uppercase tracking-widest border-b border-white/10">
+                <div className="flex items-center px-4 py-3">
+                  <div className="w-[22%]">Player</div>
+                  <div className="w-[10%] text-center border-l border-white/5">Profile</div>
+                  <div className="w-[18%] text-center border-l border-white/5">Strategic ROI</div>
+                  <div className="w-[15%] text-center border-l border-[#FF6B00]/30 bg-[#FF6B00]/5 flex items-center justify-center gap-1 text-[#FF6B00] font-black">AI Predicted</div>
+                  <div className="w-[15%] text-center border-l border-white/5">Stats</div>
+                  <div className="w-[15%] text-right border-l border-white/5 pr-4">Contract ($)</div>
+                  <div className="w-[5%]"></div>
                 </div>
-                <p className="text-sm text-gray-300 leading-relaxed">{hoveredTablePlayer.aiAnalysis}</p>
               </div>
-            )}
-
-            {/* Adjusted widths to handle long names properly */}
-            <div className="bg-[#1A1121] text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-white/10 sticky top-0 z-10 w-full">
-              <div className="flex items-center px-4 py-3">
-                <div className="w-[26%]">Player</div>
-                <div className="w-[8%] text-center border-l border-white/5">Profile</div>
-                <div className="w-[18%] text-center border-l border-white/5"><span className="text-[#FFAA00]">Impact ROI</span></div>
-                <div className="w-[15%] text-center border-l border-[#FF6B00]/30 bg-[#FF6B00]/5 flex items-center justify-center gap-1 text-[#FF6B00]"><Sparkles size={12} className="hidden sm:block" /> AI</div>
-                <div className="w-[15%] text-center border-l border-white/5">Stats</div>
-                <div className="w-[14%] text-right border-l border-white/5">Contract</div>
-                <div className="w-[4%]"></div>
-              </div>
-            </div>
-
-            <div className="flex flex-col relative w-full">
-              {filteredPlayers.length === 0 ? <div className="p-8 text-center text-gray-500">No players found.</div> : (
-                filteredPlayers.map((player) => (
-                  <div key={player.id} onClick={() => setSelectedPlayerId(player.id)} onMouseEnter={() => setHoveredTablePlayer(player)} onMouseLeave={() => setHoveredTablePlayer(null)} className={`flex items-center px-4 py-3 text-sm border-b border-white/5 cursor-pointer transition-all group w-full ${selectedPlayer?.id === player.id ? 'bg-gradient-to-r from-[#FF6B00]/15 to-transparent border-l-4 border-l-[#FF6B00]' : 'hover:bg-[#19101E] border-l-4 border-l-transparent'}`}>
-
-                    {/* FIXED: Long name overlapping age using min-w-0 and truncate */}
-                    <div className="w-[26%] flex items-center gap-3 pr-2 overflow-hidden">
-                      <div className={`w-9 h-9 shrink-0 rounded-full border flex items-center justify-center text-xs font-black shadow-inner ${selectedPlayer?.id === player.id ? 'bg-[#FF6B00] border-[#FF6B00] text-black' : 'bg-black border-white/10 text-white/80'}`}>{player.team}</div>
-                      <div className="min-w-0 flex-1">
-                        <div className="font-bold text-sm sm:text-base text-gray-200 truncate" title={player.name}>{player.name}</div>
-                        <div className="text-xs text-gray-500 font-mono mt-0.5 truncate">{player.team} • <span className={player.pos === 'G' ? 'text-blue-400' : player.pos === 'F' ? 'text-green-400' : 'text-red-400'}>{player.pos}</span></div>
-                      </div>
+              <div className="flex flex-col max-h-[750px] overflow-y-auto custom-scrollbar">
+                {filteredPlayers.map((p) => (
+                  <div key={p.id} onClick={() => setSelectedPlayerId(p.id)} onMouseEnter={() => setHoveredPlayer(p)} onMouseLeave={() => setHoveredPlayer(null)} className={`flex items-center px-4 py-4 text-sm border-b border-white/5 cursor-pointer transition-all group ${selectedPlayer?.id === p.id ? 'bg-gradient-to-r from-[#FF6B00]/15 to-transparent border-l-4 border-l-[#FF6B00]' : 'hover:bg-[#19101E] border-l-4 border-l-transparent'}`}>
+                    <div className="w-[22%] flex items-center gap-3">
+                      <div className={`w-9 h-9 rounded-full border flex items-center justify-center text-[10px] font-black ${selectedPlayer?.id === p.id ? 'bg-[#FF6B00] border-[#FF6B00] text-black' : 'bg-black border-white/10 text-white/80'}`}>{p.team}</div>
+                      <div> <div className="font-bold text-base text-gray-200">{p.name}</div> <div className="text-[10px] text-gray-500 font-mono tracking-tighter uppercase font-bold">{p.team} • <span className={p.pos === 'G' ? 'text-blue-400' : p.pos === 'F' ? 'text-green-400' : 'text-red-400'}>{p.pos}</span></div> </div>
                     </div>
-
-                    <div className="w-[8%] text-center text-gray-400 font-mono border-l border-white/5 truncate">Age {player.age}</div>
-                    <div className="w-[18%] text-center border-l border-white/5">
-                      <div className={`font-bold font-mono text-base sm:text-lg ${player.valueScore > 1.5 ? 'text-[#4ADE80]' : 'text-white'}`}>{player.valueScore.toFixed(2)}</div>
-                    </div>
-                    <div className="w-[15%] text-center border-l border-[#FF6B00]/20 bg-[#FF6B00]/[0.03]">
-                      <span className={`font-black font-mono text-base sm:text-lg ${player.aiScore > player.valueScore ? 'text-[#FF6B00]' : 'text-[#D94B7B]'}`}>{player.aiScore.toFixed(2)}</span>
-                    </div>
-                    <div className="w-[15%] text-center font-mono border-l border-white/5 text-xs text-gray-300 truncate px-1">{player.pts} / {player.reb} / {player.ast}</div>
-                    <div className="w-[14%] text-right font-mono text-gray-400 border-l border-white/5 pr-2 sm:pr-4 truncate">{formatMoney(player.salary).replace('$', '')}</div>
-                    <div className="w-[4%] flex justify-end items-center">
-                      <button onClick={(e) => { e.stopPropagation(); toggleWatchlist(player); }} onMouseEnter={(e) => { e.stopPropagation(); setHoveredTablePlayer(null); }} className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 flex items-center justify-center transition-all ${isInWatchlist(player.id) ? 'bg-[#FF6B00]/20 text-[#FF6B00] border border-[#FF6B00]/30' : 'bg-[#19101E] text-gray-400 border border-white/10 hover:bg-white/10'}`}>
-                        {isInWatchlist(player.id) ? <BookmarkCheck size={16} /> : <BookmarkPlus size={16} />}
+                    {/* CLEAN NUMBERS ONLY */}
+                    <div className="w-[10%] text-center text-gray-300 font-black font-mono border-l border-white/5">{p.age}</div>
+                    <div className="w-[18%] text-center border-l border-white/5 font-black font-mono text-lg text-white">{p.valueScore.toFixed(2)}</div>
+                    <div className="w-[15%] text-center border-l border-[#FF6B00]/20 bg-[#FF6B00]/[0.03] font-black font-mono text-lg text-[#FF6B00]">{p.aiScore.toFixed(2)}</div>
+                    <div className="w-[15%] text-center font-mono border-l border-white/5 text-xs text-gray-300 font-bold">{p.pts} / {p.reb} / {p.ast}</div>
+                    <div className="w-[15%] text-right font-mono text-gray-400 border-l border-white/5 pr-4 text-xs font-black">{new Intl.NumberFormat('en-US').format(p.salary)}</div>
+                    <div className="w-[5%] flex justify-end">
+                      <button onClick={(e) => { e.stopPropagation(); toggleWatchlist(p); }} onMouseEnter={(e) => { e.stopPropagation(); setHoveredPlayer(null); }} className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${watchlist.some(w => w.id === p.id) ? 'bg-[#FF6B00] text-black' : 'bg-[#19101E] border border-white/10 text-gray-500 hover:text-white'}`}>
+                         {watchlist.some(w => w.id === p.id) ? <BookmarkCheck size={16} /> : <BookmarkPlus size={16} />}
                       </button>
                     </div>
                   </div>
-                ))
-              )}
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="lg:col-span-4 flex flex-col gap-6 min-w-0">
-          {selectedPlayer && (
-            <div className="bg-[#19101E] border border-white/5 rounded-2xl flex flex-col shadow-[0_0_20px_rgba(255,107,0,0.05)] overflow-hidden">
-              <div className="p-5 border-b border-white/5 bg-gradient-to-r from-black/40 to-transparent">
-                <div className="flex justify-between items-start gap-4">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-xl sm:text-2xl font-black text-white truncate" title={selectedPlayer.name}>{selectedPlayer.name}</h3>
-                    <div className="text-xs text-gray-400 mt-1 flex gap-2 items-center truncate"><span className="font-bold text-[#FFAA00]">{selectedPlayer.team}</span><span>• {selectedPlayer.pos} • Age {selectedPlayer.age}</span></div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className={`text-2xl sm:text-3xl font-black font-mono ${selectedPlayer.valueScore > 1.5 ? 'text-[#4ADE80]' : 'text-white'}`}>{selectedPlayer.valueScore.toFixed(2)}</div>
-                    <div className="text-[9px] text-gray-500 uppercase tracking-widest">Base ROI</div>
-                  </div>
+          {/* Right Side: Sidebar Analytics (4 cols) */}
+          <div className="xl:col-span-4 flex flex-col gap-6 w-full">
+            <div className="bg-[#19101E] border border-white/5 rounded-2xl flex flex-col shadow-2xl overflow-hidden h-fit">
+              <div className="p-6 border-b border-white/5 bg-gradient-to-r from-black/40 to-transparent">
+                <div className="flex justify-between items-start mb-6">
+                  <div> <h3 className="text-2xl font-black text-white tracking-tight">{selectedPlayer?.name}</h3> <div className="text-xs text-gray-400 flex gap-2 mt-1 font-bold"> <span className="text-[#FFAA00]">{selectedPlayer?.team}</span> • {selectedPlayer?.pos} • Age {selectedPlayer?.age} </div> </div>
+                  <div className="text-right"> <div className="text-4xl font-black font-mono tracking-tighter text-white">{selectedPlayer?.valueScore.toFixed(2)}</div> <div className="text-[8px] text-gray-500 uppercase font-black tracking-widest">Base ROI</div> </div>
                 </div>
-                <div className="mt-5">
-                  <button onClick={() => setRevealedContacts(prev => new Set(prev).add(selectedPlayer.id))} className="w-full py-3 bg-gradient-to-r from-[#D94B7B] to-[#A82B5A] hover:opacity-90 text-white font-bold rounded-xl flex justify-center items-center gap-2 group shadow-lg duration-300 border border-white/10">
-                    {revealedContacts.has(selectedPlayer.id) ? <span className="font-mono text-xs sm:text-sm tracking-wide truncate"><Phone size={14} className="inline mr-2" />{generateAgentInfo(selectedPlayer.id).phone}</span> : <><MessageSquare size={18} className="group-hover:scale-110 transition-transform" /> Contact Agent</>}
-                  </button>
-                </div>
+                <button onClick={() => setRevealedContacts(prev => new Set(prev).add(selectedPlayer.id))} className="w-full py-3.5 bg-gradient-to-r from-[#D94B7B] to-[#A82B5A] text-white font-black rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+                   {revealedContacts.has(selectedPlayer?.id) ? <span className="font-mono text-sm tracking-widest"><Phone size={14} className="inline mr-2" />{generateAgentInfo(selectedPlayer.id).name} : {generateAgentInfo(selectedPlayer.id).phone}</span> : <><MessageSquare size={18} /> Contact Agent</>}
+                </button>
               </div>
-              <div className="p-5 flex flex-col gap-6 bg-black/20">
-                <div>
-                  <div className="flex items-center gap-2 text-[10px] text-gray-500 mb-2 uppercase tracking-widest"><Calendar size={12} /> Next Matchup</div>
-                  <div className="bg-[#130B17] p-3 rounded-lg border border-white/5 flex flex-wrap justify-between items-center text-sm shadow-inner gap-2"><span className="font-bold text-gray-200">{teamData.nextGame}</span><span className="text-xs text-[#FFAA00]">{teamData.gameTime}</span></div>
+
+              <div className="p-6 flex flex-col gap-8 bg-black/20">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-[10px] text-gray-500 font-black uppercase tracking-widest"><LineChart size={14} /> Trajectory Analysis</div>
+                  <div className="flex bg-[#100A13] rounded-lg p-1 border border-white/10 w-fit">
+                    {['pts', 'reb', 'ast', 'eff'].map(s => <button key={s} onClick={() => setActiveStat(s)} className={`px-3 py-1 text-[10px] font-black rounded transition-all ${activeStat === s ? 'bg-[#FFAA00]/20 text-[#FFAA00] shadow-inner' : 'text-gray-500 hover:text-gray-300'}`}>{s.toUpperCase()}</button>)}
+                  </div>
+                  <div className="bg-[#130B17] p-4 rounded-xl border border-white/5 shadow-inner"> {renderLineChart()} </div>
                 </div>
-                <div>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-2 text-[10px] text-gray-500 uppercase tracking-widest shrink-0"><LineChart size={12} /> Trajectory</div>
-                    <div className="flex bg-[#100A13] rounded-md border border-white/10 overflow-hidden w-full sm:w-auto">
-                      {statOptions.map(stat => (
-                        <button key={stat.key} onClick={() => setActiveStat(stat.key)} className={`flex-1 sm:flex-none px-2 py-1 text-[9px] font-bold border-r border-white/5 ${activeStat === stat.key ? 'bg-[#FFAA00]/20 text-[#FFAA00]' : 'text-gray-500'}`}>{stat.label}</button>
+
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-[10px] text-gray-500 font-black uppercase tracking-widest"><Activity size={14}/> Market Positioning</div>
+                  <div className="h-72 bg-[#100A13] rounded-xl border border-white/10 relative p-6 shadow-inner overflow-hidden">
+                    {/* Background Grid */}
+                    <div className="absolute inset-0 grid grid-cols-4 grid-rows-4 divide-x divide-y divide-white/5 pointer-events-none" />
+                    {/* Axis Labels */}
+                    <div className="absolute left-1 top-1/2 -rotate-90 origin-left text-[8px] text-gray-700 font-black uppercase tracking-[0.25em]">Efficiency Index</div>
+                    <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[8px] text-gray-700 font-black uppercase tracking-[0.25em] text-center w-full">ROI Strategic Metric</div>
+
+                    <div className="absolute inset-8">
+                      {fullyProcessedPlayers.map(p => (
+                        <div
+                          key={p.id}
+                          onClick={() => setSelectedPlayerId(p.id)}
+                          onMouseEnter={() => setHoveredPlayer(p)}
+                          onMouseLeave={() => setHoveredPlayer(null)}
+                          className={`absolute w-3.5 h-3.5 rounded-full cursor-pointer transition-all duration-300 shadow-xl ${selectedPlayer?.id === p.id ? 'ring-4 ring-white scale-[1.8] z-30' : 'hover:scale-150 z-10 hover:ring-2 hover:ring-white/20'}`}
+                          style={{
+                            left: `${((p.valueScore - chartBounds.minX) / (chartBounds.maxX - chartBounds.minX)) * 100}%`,
+                            bottom: `${((p.efficiency - chartBounds.minY) / (chartBounds.maxY - chartBounds.minY)) * 100}%`,
+                            backgroundColor: p.valueScore > 2 ? '#4ADE80' : (selectedPlayer?.id === p.id ? '#FF8C00' : '#8C2B54'),
+                            opacity: selectedPlayer?.id === p.id ? 1 : 0.6
+                          }}
+                        />
                       ))}
                     </div>
                   </div>
-                  <div className="bg-[#130B17] p-4 rounded-lg border border-white/5 shadow-inner">{renderLineChart()}</div>
                 </div>
               </div>
             </div>
-          )}
+          </div>
         </div>
       </div>
 
+      {/* Watchlist Modal */}
       {isWatchlistModalOpen && (
-        <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex justify-end">
-          <div className="w-full max-w-md bg-[#100A13] border-l border-white/10 h-full p-6 flex flex-col shadow-2xl">
-            <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/10">
-              <h2 className="text-xl font-bold text-white flex items-center gap-2"><Target className="text-[#FF6B00]" size={24} /> My Watchlist</h2>
-              <button onClick={() => setIsWatchlistModalOpen(false)} className="p-2 hover:bg-white/5 rounded-lg transition-colors"><X className="text-gray-400 hover:text-white" size={20} /></button>
+        <div className="fixed inset-0 z-[200] bg-black/95 backdrop-blur-md flex justify-end animate-in fade-in duration-300">
+          <div className="w-full max-w-md bg-[#0D0810] border-l border-white/10 h-full p-8 flex flex-col shadow-2xl animate-in slide-in-from-right duration-300">
+            <div className="flex justify-between items-center mb-8 pb-6 border-b border-white/5">
+              <h2 className="text-2xl font-black text-white flex items-center gap-3"><Target className="text-[#FF6B00]" size={28} /> Pipeline Watchlist</h2>
+              <button onClick={() => setIsWatchlistModalOpen(false)} className="p-2 hover:bg-white/5 rounded-xl transition-all"><X className="text-gray-400 hover:text-white" size={24} /></button>
             </div>
-            <div className="flex-1 overflow-y-auto space-y-4 custom-scrollbar pr-2">
-              {watchlist.length === 0 ? (
-                <div className="text-center text-gray-500 mt-10">
-                  <BookmarkPlus size={48} className="mx-auto opacity-20 mb-4" />
-                  <p>Your watchlist is empty.</p>
-                  <p className="text-xs mt-2">Add players from the main dashboard.</p>
-                </div>
-              ) : (
-                watchlist.map(player => (
-                  <div key={player.id} className="bg-[#19101E] border border-white/5 p-4 rounded-xl flex flex-col gap-4 relative group">
-                    <button onClick={() => toggleWatchlist(player)} className="absolute top-2 right-2 text-gray-500 hover:text-[#D94B7B] transition-colors bg-[#130B17] rounded-full p-1 border border-white/5 hover:border-[#D94B7B]/50 z-10" title="Remove from Watchlist"><X size={12} /></button>
-                    <div className="flex justify-between items-start mt-1 gap-2">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 shrink-0 rounded-full bg-[#130B17] border border-white/10 flex items-center justify-center font-black text-[#FFAA00]">{player.team}</div>
-                        <div className="min-w-0">
-                          <div className="font-bold text-white truncate" title={player.name}>{player.name}</div>
-                          <div className="text-[10px] text-gray-500 uppercase tracking-widest">{player.pos} • Age {player.age}</div>
-                        </div>
-                      </div>
-                      <div className="text-right pr-4 shrink-0">
-                        <div className="text-lg font-black font-mono text-[#4ADE80]">{player.valueScore.toFixed(2)}</div>
-                        <div className="text-[8px] text-gray-500 uppercase tracking-widest">ROI Score</div>
-                      </div>
+            <div className="flex-1 overflow-y-auto space-y-4 custom-scrollbar pr-2 pb-20">
+              {watchlist.length === 0 ? <div className="text-center mt-20 text-gray-700 font-mono text-sm tracking-widest">NO ASSETS IN PIPELINE</div> : watchlist.map(p => (
+                <div key={p.id} className="bg-[#19101E] border border-white/5 p-6 rounded-2xl flex flex-col gap-4 relative hover:bg-[#201526] transition-colors group">
+                  <button onClick={() => toggleWatchlist(p)} className="absolute top-4 right-4 text-gray-700 hover:text-white transition-all bg-[#130B17] rounded-full p-1.5 border border-white/5 shadow-lg"><X size={14} /></button>
+                  <div className="flex justify-between items-start">
+                    <div className="flex items-center gap-4">
+                       <div className="w-12 h-12 rounded-full bg-[#130B17] border border-white/10 flex items-center justify-center font-black text-lg text-[#FFAA00]">{p.team}</div>
+                       <div> <div className="font-bold text-white text-lg">{p.name}</div> <div className="text-[10px] text-gray-500 uppercase font-black tracking-widest">{p.pos} • {p.age} YEARS</div> </div>
                     </div>
-                    <button onClick={() => setRevealedContacts(prev => new Set(prev).add(player.id))} className="w-full py-2 bg-gradient-to-r from-[#D94B7B] to-[#A82B5A] hover:opacity-90 text-white font-bold rounded-lg text-sm transition-all flex justify-center items-center gap-2">
-                       {revealedContacts.has(player.id) ? <span className="font-mono text-[11px] tracking-wide truncate"><Phone size={12} className="inline mr-2" />{generateAgentInfo(player.id).name} - {generateAgentInfo(player.id).phone}</span> : <><MessageSquare size={14} /> Contact Agent</>}
-                    </button>
+                    <div className="text-right pr-6"> <div className="text-2xl font-black font-mono text-[#4ADE80] tracking-tighter">{p.valueScore.toFixed(2)}</div> <div className="text-[8px] text-gray-500 uppercase font-black">ROI</div> </div>
                   </div>
-                ))
-              )}
+                  <button onClick={() => setRevealedContacts(prev => new Set(prev).add(p.id))} className="w-full py-3 bg-gradient-to-r from-[#D94B7B] to-[#A82B5A] text-white font-black rounded-xl text-xs shadow-lg uppercase tracking-widest active:scale-95 transition-all">
+                    {revealedContacts.has(p.id) ? <span className="font-mono tracking-tighter flex items-center justify-center gap-2"><Phone size={14} />{generateAgentInfo(p.id).phone}</span> : "Negotiate Terms"}
+                  </button>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       )}
+
+      {/* GLOBAL STYLES */}
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,107,0,0.1); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,107,0,0.3); }
+      `}</style>
+
     </div>
   );
 }
